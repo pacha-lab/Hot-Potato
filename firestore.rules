@@ -1,0 +1,110 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidAppId(appId) {
+      return appId is string && appId.size() >= 1 && appId.size() <= 128 && appId.matches('^[a-zA-Z0-9_:\\-]+$');
+    }
+
+    function isValidStudentId(studentId) {
+      return studentId is string && studentId.size() >= 6 && studentId.size() <= 15 && studentId.matches('^[0-9]{6,15}$');
+    }
+
+    function isValidPlayer(data, studentId) {
+      return data.keys().hasAll([
+          'studentId',
+          'firstName',
+          'lastName',
+          'bestScore',
+          'correctCount',
+          'attempts',
+          'lastScore',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId',
+          'firstName',
+          'lastName',
+          'bestScore',
+          'correctCount',
+          'attempts',
+          'lastScore',
+          'updatedAt'
+        ])
+        && data.studentId is string
+        && data.studentId == studentId
+        && data.studentId.size() >= 6
+        && data.studentId.size() <= 15
+        && data.studentId.matches('^[0-9]{6,15}$')
+        && data.firstName is string
+        && data.firstName.size() >= 1
+        && data.firstName.size() <= 80
+        && data.firstName.matches('^[A-Za-z\\s\\-\'.]+$')
+        && data.lastName is string
+        && data.lastName.size() >= 1
+        && data.lastName.size() <= 80
+        && data.lastName.matches('^[A-Za-z\\s\\-\'.]+$')
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 5000
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 30
+        && data.attempts is int
+        && data.attempts >= 1
+        && data.attempts <= 1000
+        && data.lastScore is int
+        && data.lastScore >= 0
+        && data.lastScore <= 5000
+        && data.updatedAt == request.time;
+    }
+
+    match /artifacts/{appId}/public/data/hot_potato_players/{studentId} {
+      allow get: if isSignedIn() && isValidAppId(appId) && isValidStudentId(studentId);
+      allow list: if isSignedIn() && isValidAppId(appId) && resource.data.bestScore >= 0;
+
+      allow create: if isSignedIn()
+        && isValidAppId(appId)
+        && isValidStudentId(studentId)
+        && isValidPlayer(incoming(), studentId)
+        && incoming().attempts == 1
+        && incoming().bestScore == incoming().lastScore;
+
+      allow update: if isSignedIn()
+        && isValidAppId(appId)
+        && isValidStudentId(studentId)
+        && isValidPlayer(incoming(), studentId)
+        && incoming().studentId == existing().studentId
+        && incoming().attempts == existing().attempts + 1
+        && incoming().bestScore >= existing().bestScore
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'firstName',
+          'lastName',
+          'bestScore',
+          'correctCount',
+          'attempts',
+          'lastScore',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

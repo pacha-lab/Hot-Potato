@@ -1,0 +1,6 @@
+{
+  "name": "Hot Potato",
+  "description": "Potato Culinary Vocabulary Challenge — a fast-paced English culinary word game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

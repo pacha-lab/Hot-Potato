@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "HotPotatoPlayer": {
+      "title": "HotPotatoPlayer",
+      "description": "A student's personal best score and round summary record for the Hot Potato culinary vocabulary game.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "description": "Unique numeric student ID (6-15 digits) used as the document ID.",
+          "minLength": 6,
+          "maxLength": 15,
+          "pattern": "^[0-9]{6,15}$"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "Student's first name in English.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z\\s\\-'.]+$"
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Student's last name in English.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z\\s\\-'.]+$"
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest score achieved across all attempts (0-5000)."
+        },
+        "correctCount": {
+          "type": "number",
+          "description": "Number of unique valid potato dishes in the best run (0-30)."
+        },
+        "attempts": {
+          "type": "number",
+          "description": "Total number of completed rounds for this Student ID."
+        },
+        "lastScore": {
+          "type": "number",
+          "description": "Most recent round score (0-5000)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last completed round."
+        }
+      },
+      "required": [
+        "studentId",
+        "firstName",
+        "lastName",
+        "bestScore",
+        "correctCount",
+        "attempts",
+        "lastScore",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/artifacts/{appId}/public/data/hot_potato_players/{studentId}": {
+      "schema": {
+        "$ref": "#/entities/HotPotatoPlayer"
+      },
+      "description": "Public classroom leaderboard records keyed by studentId for personal best score upserts."
+    }
+  }
+}
